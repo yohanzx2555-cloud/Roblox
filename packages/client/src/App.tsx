@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Peer = { id: string; x: number; z: number };
-const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? "ws://localhost:2567";
+const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? (window.location.protocol === "https:" ? `wss://${window.location.host}` : "ws://localhost:2567");
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null);
