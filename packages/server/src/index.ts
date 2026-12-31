@@ -90,7 +90,7 @@ export function createRoLoxServer(staticDir = resolve(fileURLToPath(new URL(".",
     players.set(id, player);
     broadcast();
     socket.on("message", raw => {
-      if (raw.length > 1024) return;
+      if (Buffer.byteLength(raw.toString()) > 1024) return;
       let parsed: unknown;
       try { parsed = JSON.parse(raw.toString()); } catch { return; }
       if (!isMoveMessage(parsed)) return;
