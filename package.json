@@ -1,13 +1,15 @@
 {
   "name": "rolox-platform",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "workspaces": ["packages/client", "packages/server"],
   "scripts": {
     "dev": "npm run dev --workspace @rolox/client",
     "dev:server": "npm run dev --workspace @rolox/server",
     "build": "npm run build --workspace @rolox/client && npm run build --workspace @rolox/server",
-    "typecheck": "npm run typecheck --workspace @rolox/client && npm run typecheck --workspace @rolox/server"
+    "typecheck": "npm run typecheck --workspace @rolox/client && npm run typecheck --workspace @rolox/server",
+    "test": "npm run test --workspace @rolox/server",
+    "start": "npm run start --workspace @rolox/server"
   },
   "engines": { "node": ">=20" }
 }
