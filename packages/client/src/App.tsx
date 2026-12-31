@@ -8,7 +8,7 @@ export default function App() {
   const host = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Conectando ao servidor…");
   const [players, setPlayers] = useState(1);
-  const [mobileMove, setMobileMove] = useState({ x: 0, z: 0 });
+  const mobileMove = useRef({ x: 0, z: 0 });
 
   useEffect(() => {
     if (!host.current) return;
@@ -125,9 +125,9 @@ export default function App() {
     const tick = (time: number) => {
       frame = requestAnimationFrame(tick);
       const forward = (keys.has("w") || keys.has("arrowup") ? 1 : 0) -
-        (keys.has("s") || keys.has("arrowdown") ? 1 : 0) + mobileMove.z;
+        (keys.has("s") || keys.has("arrowdown") ? 1 : 0) + mobileMove.current.z;
       const side = (keys.has("d") || keys.has("arrowright") ? 1 : 0) -
-        (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + mobileMove.x;
+        (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + mobileMove.current.x;
       const len = Math.hypot(side, forward) || 1;
       const speed = 0.095;
       x += side / len * speed;
@@ -163,9 +163,9 @@ export default function App() {
         }
       });
     };
-  }, [mobileMove]);
+  }, []);
 
-  const hold = (x: number, z: number) => setMobileMove({ x, z });
+  const hold = (x: number, z: number) => { mobileMove.current = { x, z }; };
   return <main className="app">
     <div className="game" ref={host} />
     <header className="hud">
