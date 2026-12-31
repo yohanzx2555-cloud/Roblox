@@ -7,6 +7,16 @@ import { once } from "node:events";
 import WebSocket from "ws";
 import { clampPosition, createRoLoxServer, isMoveMessage } from "./index.js";
 
+function nextMessage(socket: WebSocket, timeoutMs = 5000): Promise<unknown[]> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    once(socket, "message"),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Timed out waiting for WebSocket message")), timeoutMs);
+    })
+  ]).finally(() => clearTimeout(timer!));
+}
+
 test("movement validation rejects malformed and non-finite input", () => {
   assert.equal(isMoveMessage({ type: "move", x: 1, z: -2 }), true);
   assert.equal(isMoveMessage({ type: "move", x: Number.NaN, z: 0 }), false);
@@ -37,12 +47,14 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${address.port}`;
 });
 after(async () => {
+  for (const client of server.wss.clients) client.terminate();
   await new Promise<void>(resolve => server.wss.close(() => resolve()));
+  server.httpServer.closeAllConnections();
   await new Promise<void>(resolve => server.httpServer.close(() => resolve()));
   await rm(tempDir, { recursive: true, force: true });
 });
 
-test("HTTP serves the game, SPA fallback and health endpoint", async () => {
+test("HTTP serves the game, SPA fallback and health endpoint", { timeout: 10000 }, async () => {
   const home = await fetch(baseUrl);
   assert.equal(home.status, 200);
   assert.match(await home.text(), /RoLox test/);
@@ -56,20 +68,21 @@ test("HTTP serves the game, SPA fallback and health endpoint", async () => {
   assert.deepEqual(await health.json(), { ok: true, players: 0 });
 });
 
-test("WebSocket assigns players, broadcasts movement and removes disconnected players", async () => {
+test("WebSocket assigns players, broadcasts movement and removes disconnected players", { timeout: 15000 }, async () => {
   const address = server.httpServer.address();
   assert.ok(address && typeof address !== "string");
   const url = `ws://127.0.0.1:${address.port}`;
   const a = new WebSocket(url);
+  const firstState = nextMessage(a);
   await once(a, "open");
-  const initialA = JSON.parse(String((await once(a, "message"))[0]));
+  const initialA = JSON.parse(String((await firstState)[0]));
   assert.equal(initialA.type, "state");
   assert.equal(initialA.players.length, 1);
 
-  const stateA = once(a, "message");
+  const stateA = nextMessage(a);
   const b = new WebSocket(url);
+  const stateB = nextMessage(b);
   await once(b, "open");
-  const stateB = once(b, "message");
   const [[msgA], [msgB]] = await Promise.all([stateA, stateB]);
   const snapshotA = JSON.parse(String(msgA));
   const snapshotB = JSON.parse(String(msgB));
@@ -77,8 +90,8 @@ test("WebSocket assigns players, broadcasts movement and removes disconnected pl
   assert.equal(snapshotA.players.length, 2);
   const selfB = snapshotB.selfId;
 
-  const movedA = once(a, "message");
-  const movedB = once(b, "message");
+  const movedA = nextMessage(a);
+  const movedB = nextMessage(b);
   b.send(JSON.stringify({ type: "move", x: 100, z: -100 }));
   const [[moveMsgA], [moveMsgB]] = await Promise.all([movedA, movedB]);
   const movedSnapshot = JSON.parse(String(moveMsgA));
@@ -86,7 +99,7 @@ test("WebSocket assigns players, broadcasts movement and removes disconnected pl
   assert.deepEqual({ x: peer.x, z: peer.z }, { x: 23, z: -23 });
   assert.equal(JSON.parse(String(moveMsgB)).players.length, 2);
 
-  const removed = once(a, "message");
+  const removed = nextMessage(a);
   const bClosed = once(b, "close");
   b.close();
   const [[removedMsg]] = await Promise.all([removed, bClosed]);
