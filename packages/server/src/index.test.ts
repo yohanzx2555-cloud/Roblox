@@ -66,9 +66,9 @@ test("WebSocket assigns players, broadcasts movement and removes disconnected pl
   assert.equal(initialA.type, "state");
   assert.equal(initialA.players.length, 1);
 
+  const stateA = once(a, "message");
   const b = new WebSocket(url);
   await once(b, "open");
-  const stateA = once(a, "message");
   const stateB = once(b, "message");
   const [[msgA], [msgB]] = await Promise.all([stateA, stateB]);
   const snapshotA = JSON.parse(String(msgA));
