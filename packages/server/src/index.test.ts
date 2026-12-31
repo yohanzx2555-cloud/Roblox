@@ -68,25 +68,30 @@ test("WebSocket assigns players, broadcasts movement and removes disconnected pl
 
   const b = new WebSocket(url);
   await once(b, "open");
-  const stateB = JSON.parse(String((await once(b, "message"))[0]));
-  const stateA = JSON.parse(String((await once(a, "message"))[0]));
-  assert.equal(stateB.players.length, 2);
-  assert.equal(stateA.players.length, 2);
+  const stateA = once(a, "message");
+  const stateB = once(b, "message");
+  const [[msgA], [msgB]] = await Promise.all([stateA, stateB]);
+  const snapshotA = JSON.parse(String(msgA));
+  const snapshotB = JSON.parse(String(msgB));
+  assert.equal(snapshotB.players.length, 2);
+  assert.equal(snapshotA.players.length, 2);
+  const selfB = snapshotB.selfId;
 
   const movedA = once(a, "message");
   const movedB = once(b, "message");
   b.send(JSON.stringify({ type: "move", x: 100, z: -100 }));
-  const [msgA] = await movedA;
-  const [msgB] = await movedB;
-  const snapshotA = JSON.parse(String(msgA));
-  const snapshotB = JSON.parse(String(msgB));
-  const moved = snapshotA.players.find((p: { id: string }) => p.id === stateB.selfId);
-  assert.deepEqual({ x: moved.x, z: moved.z }, { x: 23, z: -23 });
-  assert.equal(snapshotB.players.length, 2);
+  const [[moveMsgA], [moveMsgB]] = await Promise.all([movedA, movedB]);
+  const movedSnapshot = JSON.parse(String(moveMsgA));
+  const peer = movedSnapshot.players.find((p: { id: string }) => p.id === selfB);
+  assert.deepEqual({ x: peer.x, z: peer.z }, { x: 23, z: -23 });
+  assert.equal(JSON.parse(String(moveMsgB)).players.length, 2);
 
   const removed = once(a, "message");
+  const bClosed = once(b, "close");
   b.close();
-  const [removedMsg] = await removed;
+  const [[removedMsg]] = await Promise.all([removed, bClosed]);
   assert.equal(JSON.parse(String(removedMsg)).players.length, 1);
+  const aClosed = once(a, "close");
   a.close();
+  await aClosed;
 });
