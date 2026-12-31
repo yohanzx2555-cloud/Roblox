@@ -1,45 +1,40 @@
 # RoLox
 
-RoLox is an early-stage multiplayer 3D playground. The repository was initially empty; this commit adds the first runnable foundation.
-
-## Requirements
-
-- Node.js 20+
-- npm 10+
+RoLox is an early-stage 3D multiplayer browser playground built with React, Three.js and a Node.js WebSocket server.
 
 ## Run locally
 
-Install dependencies from the repository root:
+Requirements: Node.js 20+ and npm 10+.
 
 ```bash
 npm install
-```
-
-Start the WebSocket server in one terminal:
-
-```bash
 npm run dev:server
 ```
 
-Start the Vite client in another terminal:
+In a second terminal run `npm run dev` and open the URL printed by Vite. The local client connects to `ws://localhost:2567`.
+
+## Verification
+
+Run the same checks used by continuous integration:
 
 ```bash
-npm run dev
+npm run typecheck
+npm test
+npm run build
 ```
 
-Open the local URL printed by Vite. The client expects the realtime server at `ws://localhost:2567`. Set `VITE_SERVER_URL` to override it.
+The automated server tests cover message validation, world-bound clamping, HTTP delivery and SPA fallback, health checks, multiplayer connection, position broadcast and disconnect cleanup. GitHub Actions runs these checks for pushes and pull requests.
 
-## Current scope
+## Deploy to the web
 
-- Three.js scene with a third-person follow camera.
-- Basic keyboard and touch movement controls.
-- WebSocket connection and server-broadcast player snapshots.
-- Server-owned player positions with input validation, bounds and a simple message-rate limit.
+The repository includes a Render Blueprint (`render.yaml`) for a single Node service. The service serves the built game and its WebSocket multiplayer endpoint from the same HTTPS origin, so mobile browsers use secure WebSockets automatically.
 
-## Not implemented yet
+To deploy, open the repository in Render and create a Blueprint deployment from `https://github.com/yohanzx2555-cloud/Roblox`. Render will run the verification steps before building and starting the service. The free service may sleep when idle and can take time to wake up.
 
-Accounts, authentication, persistent profiles, chat, world creation/saving, matchmaking, moderation, economy, inventory, creator tools, production deployment, TLS, abuse protection and automated tests are not part of this initial slice.
+## Current gameplay scope
 
-The current movement protocol is a prototype, not a production-grade authoritative physics simulation. It accepts requested coordinates and clamps them on the server; proper input simulation, reconciliation, interpolation and anti-cheat validation remain future work.
+- 3D playground, third-person camera and touch/keyboard movement.
+- Real-time player presence and position snapshots over WebSockets.
+- Server-side validation, world bounds, message-size limit and basic rate limiting.
 
-See [the initial repository audit](docs/PROJECT_AUDIT.md) for the starting-state assessment and proposed roadmap.
+This is a playable prototype foundation, not a complete Roblox-scale platform. Accounts, persistence, chat, world editor/saving, moderation, matchmaking, inventory, creator tools, authoritative physics, interpolation, abuse protection and extensive browser/device testing remain future work.
